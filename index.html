@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhoneHub Ghana</title>
+    <style>
+        /* === CSS VARIABLES & GLOBAL === */
+        :root {
+            --primary: #0a84ff;
+            --primary-hover: #006ee6;
+            --secondary: #000000;
+            --bg-color: #f4f5f7;
+            --text-color: #1a1a1a;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            --door-color: #2c3e50;
+            --danger: #ff3b30;
+            --success: #34c759;
+            --radius: 16px;
+            --transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --text-color: #f4f5f7;
+            --glass-bg: rgba(30, 30, 30, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            --door-color: #1a1a1a;
+            --secondary: #222222;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .btn:hover { background: var(--primary-hover); transform: translateY(-2px); }
+        .btn-wa { background: var(--success); }
+        .btn-wa:hover { background: #2ebd4e; }
+        
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            box-shadow: var(--card-shadow);
+        }
+
+        /* === 1. SIGN-IN DOOR === */
+        #door-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+            background: #000;
+            overflow: hidden;
+        }
+        .door-panel {
+            position: absolute;
+            top: 0; width: 50%; height: 100%;
+            background: linear-gradient(135deg, var(--door-color), #1a252f);
+            border: 2px solid #000;
+            transition: transform 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5);
+        }
+        .door-left { left: 0; transform-origin: left; border-right: 1px solid #111; }
+        .door-right { right: 0; transform-origin: right; border-left: 1px solid #111; }
+        
+        .door-left.open { transform: rotateY(-105deg); }
+        .door-right.open { transform: rotateY(105deg); }
+
+        .door-content {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            color: white;
+        }
+        .door-content svg { width: 60px; height: 60px; fill: white; margin-bottom: 20px; }
+        .door-content input {
+            width: 100%; padding: 15px; margin-bottom: 20px;
+            border-radius: var(--radius); border: none; outline: none;
+            text-align: center; font-size: 1.1rem;
+        }
+        .door-content button { width: 100%; padding: 15px; font-size: 1.1rem; }
+
+        /* === 2. GLOBAL NAVIGATION === */
+        header {
+            position: sticky; top: 0; z-index: 1000;
+            padding: 15px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .brand { font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .nav-links { display: flex; gap: 20px; align-items: center; }
+        .nav-links li { cursor: pointer; font-weight: 500; transition: color 0.3s; }
+        .nav-links li:hover { color: var(--primary); }
+        .nav-controls { display: flex; align-items: center; gap: 15px; }
+        
+        .cart-icon { position: relative; cursor: pointer; }
+        .cart-count {
+            position: absolute; top: -8px; right: -12px;
+            background: var(--danger); color: white;
+            font-size: 0.7rem; padding: 2px 6px;
+            border-radius: 10px; font-weight: bold;
+        }
+
+        /* SPA Pages */
+        .page { display: none; padding: 40px 5%; min-height: 80vh; animation: fadeIn 0.4s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* === 3. HOMEPAGE === */
+        .hero {
+            height: 300px; border-radius: var(--radius);
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            color: white; display: flex; align-items: center; justify-content: center;
+            text-align: center; margin-bottom: 40px; position: relative; overflow: hidden;
+        }
+        .hero-text h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        
+        .section-title { margin-bottom: 20px; font-size: 1.8rem; }
+        
+        .brands-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin-bottom: 40px;
+        }
+        .brand-card {
+            padding: 20px; text-align: center; font-weight: bold; cursor: pointer;
+            transition: var(--transition);
+        }
+        .brand-card:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--primary); border-color: var(--primary); }
+
+        .deals-grid, .products-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;
+        }
+        .product-card {
+            padding: 20px; display: flex; flex-direction: column; position: relative;
+        }
+        .product-placeholder {
+            height: 150px; background: rgba(10, 132, 255, 0.1); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 15px; font-weight: bold; color: var(--primary);
+        }
+        .badge {
+            position: absolute; top: 10px; right: 10px; background: var(--danger);
+            color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;
+        }
+        .price-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+        .old-price { text-decoration: line-through; color: #888; font-size: 0.9rem; }
+        .new-price { font-size: 1.3rem; font-weight: bold; color: var(--primary); }
+        .card-actions { display: flex; gap: 10px; margin-top: auto; }
+        .card-actions button { flex: 1; font-size: 0.9rem; padding: 8px; }
+
+        /* === 4. SHOP === */
+        .shop-layout { display: flex; gap: 30px; }
+        .shop-sidebar { width: 250px; flex-shrink: 0; padding: 20px; height: fit-content; }
+        .shop-sidebar select, .shop-sidebar input {
+            width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 8px;
+            border: 1px solid var(--glass-border); background: var(--bg-color); color: var(--text-color);
+        }
+        .shop-content { flex: 1; }
+        .live-search { width: 100%; padding: 15px; margin-bottom: 20px; border-radius: var(--radius); border: 1px solid var(--glass-border); font-size: 1.1rem; }
+
+        /* === 5. PRODUCT DETAIL === */
+        .detail-layout { display: flex; gap: 40px; flex-wrap: wrap; }
+        .detail-image { flex: 1; min-width: 300px; height: 400px; font-size: 1.5rem; }
+        .detail-info { flex: 1; min-width: 300px; }
+        .specs-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .specs-table td { padding: 10px; border-bottom: 1px solid var(--glass-border); }
+        .specs-table td:first-child { font-weight: bold; width: 40%; }
+        .stars { color: #ffd700; font-size: 1.2rem; margin-bottom: 10px; }
+
+        /* === 6. CART & CHECKOUT === */
+        .cart-list { margin-bottom: 20px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; }
+        .cart-total { font-size: 1.5rem; text-align: right; margin-bottom: 20px; }
+        .checkout-form { display: flex; flex-direction: column; gap: 15px; max-width: 500px; margin: 0 auto; }
+        .checkout-form input, .checkout-form textarea {
+            padding: 12px; border-radius: 8px; border: 1px solid var(--glass-border);
+            background: var(--bg-color); color: var(--text-color);
+        }
+
+        /* === 7. CONTACT & AI === */
+        .contact-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .chat-container { max-width: 600px; margin: 0 auto; height: 60vh; display: flex; flex-direction: column; }
+        .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px 15px; border-radius: 15px; max-width: 80%; line-height: 1.4; }
+        .msg.bot { background: var(--glass-bg); align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid var(--glass-border); }
+        .msg.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .chat-input-area { display: flex; gap: 10px; margin-top: 15px; }
+        .chat-input-area input { flex: 1; padding: 12px; border-radius: var(--radius); border: 1px solid var(--glass-border); background: var(--bg-color); color: var(--text-color);}
+
+        /* === 9. ADMIN === */
+        .admin-login { max-width: 300px; margin: 100px auto; text-align: center; }
+        .admin-dashboard { display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--glass-border); }
+        th { background: rgba(0,0,0,0.05); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .shop-layout { flex-direction: column; }
+            .shop-sidebar { width: 100%; }
+            .contact-layout { grid-template-columns: 1fr; }
+            .nav-links { display: none; /* In a full app, add a hamburger menu here */ }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. SIGN-IN DOOR -->
+    <div id="door-screen">
+        <div class="door-panel door-left" id="door-left"></div>
+        <div class="door-panel door-right" id="door-right"></div>
+        <div class="door-content glass-panel" id="door-content">
+            <svg viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM8.9 6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2H8.9V6zM18 20H6V10h12v10z"/></svg>
+            <h2 style="margin-bottom: 20px;">Welcome to PhoneHub</h2>
+            <input type="text" id="door-name" placeholder="Enter Your Name" autocomplete="off">
+            <button class="btn" onclick="enterStore()">Create Account</button>
+        </div>
+    </div>
+
+    <!-- 2. GLOBAL NAVIGATION -->
+    <header>
+        <div class="brand">PhoneHub Ghana</div>
+        <ul class="nav-links">
+            <li onclick="nav('home')">Home</li>
+            <li onclick="nav('shop')">Shop</li>
+            <li onclick="nav('contact')">Contact</li>
+            <li onclick="nav('ai')">AI Assistant</li>
+            <li onclick="nav('admin')">Admin</li>
+        </ul>
+        <div class="nav-controls">
+            <span id="welcome-msg" style="font-weight: 500; font-size: 0.9rem;"></span>
+            <button onclick="toggleTheme()" class="btn" style="padding: 6px 12px; background: transparent; border: 1px solid var(--primary); color: var(--text-color);">🌓</button>
+            <div class="cart-icon" onclick="nav('cart')">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                <span class="cart-count" id="cart-count">0</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 3. HOMEPAGE -->
+        <div id="home" class="page active">
+            <div class="hero">
+                <div class="hero-text" id="hero-slider">
+                    <h1>Latest iPhone Deals</h1>
+                    <p>Upgrade to the best. Shop now.</p>
+                </div>
+            </div>
+
+            <h2 class="section-title">Shop by Brand</h2>
+            <div class="brands-grid">
+                <div class="brand-card glass-panel" onclick="filterByBrand('Apple')">Apple</div>
+                <div class="brand-card glass-panel" onclick="filterByBrand('Samsung')">Samsung</div>
+                <div class="brand-card glass-panel" onclick="filterByBrand('Infinix')">Infinix</div>
+                <div class="brand-card glass-panel" onclick="filterByBrand('Tecno')">Tecno</div>
+                <div class="brand-card glass-panel" onclick="filterByBrand('Xiaomi')">Xiaomi</div>
+                <div class="brand-card glass-panel" onclick="filterByBrand('Oppo')">Oppo</div>
+            </div>
+
+            <h2 class="section-title">Featured Deals</h2>
+            <div class="deals-grid" id="deals-container">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+
+        <!-- 4. SHOP -->
+        <div id="shop" class="page">
+            <input type="text" id="live-search" class="live-search glass-panel" placeholder="Search by model, brand, specs..." onkeyup="renderShop()">
+            
+            <div class="shop-layout">
+                <div class="shop-sidebar glass-panel">
+                    <h3>Filters</h3>
+                    <br>
+                    <label>Brand</label>
+                    <select id="filter-brand" onchange="renderShop()">
+                        <option value="All">All Brands</option>
+                        <option value="Apple">Apple</option>
+                        <option value="Samsung">Samsung</option>
+                        <option value="Infinix">Infinix</option>
+                    </select>
+                    
+                    <label>RAM</label>
+                    <select id="filter-ram" onchange="renderShop()">
+                        <option value="All">All</option>
+                        <option value="4GB">4GB</option>
+                        <option value="8GB">8GB</option>
+                        <option value="12GB">12GB</option>
+                    </select>
+                </div>
+                
+                <div class="shop-content">
+                    <div class="products-grid" id="shop-container">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. PRODUCT DETAIL -->
+        <div id="detail" class="page">
+            <button class="btn" onclick="nav('shop')" style="margin-bottom: 20px;">&larr; Back to Shop</button>
+            <div class="detail-layout glass-panel" style="padding: 30px;">
+                <div class="product-placeholder detail-image" id="detail-img">Product Image</div>
+                <div class="detail-info">
+                    <h2 id="detail-title">Model Name</h2>
+                    <div class="stars">★★★★★ <span style="color:#888; font-size:0.9rem;">(24 reviews)</span></div>
+                    <div class="new-price" id="detail-price" style="font-size: 2rem; margin: 15px 0;">GHS 0</div>
+                    
+                    <table class="specs-table">
+                        <tr><td>Brand</td><td id="spec-brand"></td></tr>
+                        <tr><td>RAM</td><td id="spec-ram"></td></tr>
+                        <tr><td>Storage</td><td id="spec-storage"></td></tr>
+                        <tr><td>Battery</td><td id="spec-battery"></td></tr>
+                        <tr><td>Camera</td><td id="spec-camera"></td></tr>
+                    </table>
+
+                    <div style="display: flex; gap: 15px; margin-top: 20px;">
+                        <button class="btn" id="btn-add-cart">Add to Cart</button>
+                        <button class="btn btn-wa" id="btn-buy-wa">Buy via WhatsApp</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. CART & CHECKOUT -->
+        <div id="cart" class="page">
+            <h2 class="section-title">Your Cart</h2>
+            <div class="cart-list" id="cart-items">
+                <!-- Items -->
+            </div>
+            <div class="cart-total">Total: <span style="color: var(--primary); font-weight: bold;" id="cart-total-price">GHS 0</span></div>
+            
+            <h2 class="section-title" style="margin-top: 40px;">Checkout Options</h2>
+            <div class="checkout-form glass-panel" style="padding: 30px;">
+                <input type="text" id="chk-name" placeholder="Full Name" required>
+                <input type="tel" id="chk-phone" placeholder="Phone Number" required>
+                <textarea id="chk-address" rows="3" placeholder="Delivery Address" required></textarea>
+                <button class="btn btn-wa" style="font-size: 1.1rem; padding: 15px;" onclick="submitOrder()">Order via WhatsApp</button>
+            </div>
+        </div>
+
+        <!-- 7. CONTACT PAGE -->
+        <div id="contact" class="page">
+            <h2 class="section-title">Contact Us</h2>
+            <div class="contact-layout">
+                <div class="glass-panel" style="padding: 30px;">
+                    <h3>Send a Message</h3><br>
+                    <div class="checkout-form">
+                        <input type="text" placeholder="Name">
+                        <input type="email" placeholder="Email">
+                        <textarea rows="4" placeholder="Message"></textarea>
+                        <button class="btn">Send</button>
+                    </div>
+                </div>
+                <div class="glass-panel" style="padding: 30px;">
+                    <h3>Business Info</h3><br>
+                    <p>📍 <strong>Location:</strong> Accra, Ghana</p>
+                    <p>📞 <strong>Phone:</strong> 0599931348</p>
+                    <p>🕒 <strong>Hours:</strong> Mon-Sat (8AM - 6PM)</p>
+                    <br><br>
+                    <button class="btn btn-wa" onclick="openWA('Hi, I have a question about your phones')">Chat on WhatsApp</button>
+                    
+                    <div style="margin-top:20px; height: 150px; background: rgba(0,0,0,0.1); border-radius: 8px; display:flex; align-items:center; justify-content:center;">
+                        [ Google Maps Placeholder ]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. AI ASSISTANT -->
+        <div id="ai" class="page">
+            <h2 class="section-title" style="text-align: center;">AI Assistant</h2>
+            <div class="chat-container glass-panel">
+                <div class="chat-box" id="chat-box">
+                    <div class="msg bot">Hi! I’m PhoneHub Assistant. How can I help you today?</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="ai-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendAI()">
+                    <button class="btn" onclick="sendAI()">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9. ADMIN DASHBOARD -->
+        <div id="admin" class="page">
+            <div id="admin-login-area" class="admin-login glass-panel" style="padding: 30px;">
+                <h3>Admin Access</h3><br>
+                <input type="password" id="admin-pwd" placeholder="Enter Password" class="live-search" style="margin-bottom:15px;">
+                <button class="btn" onclick="checkAdmin()">Login</button>
+                <p style="font-size: 0.8rem; margin-top: 10px; color:#888;">(Hint: password is 1234)</p>
+            </div>
+
+            <div id="admin-dash-area" class="admin-dashboard">
+                <h2 class="section-title">Product Management</h2>
+                <div class="glass-panel" style="padding: 20px; margin-bottom: 30px;">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input type="text" id="add-brand" placeholder="Brand" class="live-search" style="width: auto; margin:0;">
+                        <input type="text" id="add-model" placeholder="Model" class="live-search" style="width: auto; margin:0;">
+                        <input type="number" id="add-price" placeholder="Price (GHS)" class="live-search" style="width: auto; margin:0;">
+                        <button class="btn" onclick="addAdminProduct()">Add Product</button>
+                    </div>
+                </div>
+                <div class="glass-panel" style="padding: 20px; overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Brand</th><th>Model</th><th>Price</th><th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-product-list"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // === GLOBAL DATA & CONFIG ===
+        const WA_NUMBER = "233599931348";
+        const WA_BASE = `https://wa.me/${WA_NUMBER}?text=`;
+
+        let defaultProducts = [
+            { id: 1, brand: 'Apple', model: 'iPhone 15 Pro Max', price: 18000, oldPrice: 19500, ram: '8GB', storage: '256GB', battery: '4422mAh', camera: '48MP', deal: true },
+            { id: 2, brand: 'Samsung', model: 'Galaxy S24 Ultra', price: 17500, oldPrice: 18500, ram: '12GB', storage: '512GB', battery: '5000mAh', camera: '200MP', deal: true },
+            { id: 3, brand: 'Infinix', model: 'Hot 40 Pro', price: 2500, oldPrice: 0, ram: '8GB', storage: '256GB', battery: '5000mAh', camera: '108MP', deal: false },
+            { id: 4, brand: 'Tecno', model: 'Camon 30 Premier', price: 4200, oldPrice: 0, ram: '12GB', storage: '512GB', battery: '5000mAh', camera: '50MP', deal: false },
+            { id: 5, brand: 'Apple', model: 'iPhone 13', price: 8500, oldPrice: 9000, ram: '4GB', storage: '128GB', battery: '3240mAh', camera: '12MP', deal: true },
+            { id: 6, brand: 'Xiaomi', model: 'Redmi Note 13 Pro', price: 3800, oldPrice: 0, ram: '8GB', storage: '256GB', battery: '5100mAh', camera: '200MP', deal: false }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('phonehub_products')) || defaultProducts;
+        let cart = JSON.parse(localStorage.getItem('phonehub_cart')) || [];
+        let username = localStorage.getItem('phonehub_user');
+
+        // === INITIALIZATION ===
+        window.onload = () => {
+            if (username) {
+                document.getElementById('door-screen').style.display = 'none';
+                initApp();
+            }
+        };
+
+        function initApp() {
+            document.getElementById('welcome-msg').innerText = `Welcome, ${username}`;
+            updateCartCount();
+            renderDeals();
+            renderShop();
+            renderCart();
+            renderAdminProducts();
+        }
+
+        // === 1. DOOR LOGIC ===
+        function enterStore() {
+            const nameInput = document.getElementById('door-name').value.trim();
+            if (!nameInput) return alert('Please enter your name');
+            
+            username = nameInput;
+            localStorage.setItem('phonehub_user', username);
+            
+            document.getElementById('door-left').classList.add('open');
+            document.getElementById('door-right').classList.add('open');
+            document.getElementById('door-content').style.opacity = '0';
+            
+            setTimeout(() => {
+                document.getElementById('door-screen').style.display = 'none';
+                initApp();
+            }, 1000);
+        }
+
+        // === 2. NAVIGATION & THEME ===
+        function nav(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+        }
+
+        // === HERO SLIDER ===
+        const heroTexts = [
+            "<h1>Latest iPhone Deals</h1><p>Upgrade to the best. Shop now.</p>",
+            "<h1>Samsung Galaxy Offers</h1><p>Experience the S24 Ultra.</p>",
+            "<h1>Infinix Promo</h1><p>Power meets affordability.</p>"
+        ];
+        let heroIdx = 0;
+        setInterval(() => {
+            heroIdx = (heroIdx + 1) % heroTexts.length;
+            const slider = document.getElementById('hero-slider');
+            slider.style.opacity = 0;
+            setTimeout(() => {
+                slider.innerHTML = heroTexts[heroIdx];
+                slider.style.opacity = 1;
+            }, 300);
+        }, 4000);
+
+        // === UTILS ===
+        function formatPrice(amt) { return `GHS ${amt.toLocaleString()}`; }
+        function openWA(msg) { window.open(WA_BASE + encodeURIComponent(msg), '_blank'); }
+
+        // === 3. HOMEPAGE DEALS ===
+        function renderDeals() {
+            const container = document.getElementById('deals-container');
+            const deals = products.filter(p => p.deal).slice(0, 4);
+            container.innerHTML = deals.map(p => `
+                <div class="product-card glass-panel">
+                    <span class="badge">SALE</span>
+                    <div class="product-placeholder">${p.brand}</div>
+                    <h3>${p.model}</h3>
+                    <div class="price-row">
+                        <span class="old-price">${formatPrice(p.oldPrice)}</span>
+                        <span class="new-price">${formatPrice(p.price)}</span>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn" onclick="viewDetail(${p.id})">View Details</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterByBrand(brand) {
+            nav('shop');
+            document.getElementById('filter-brand').value = brand;
+            renderShop();
+        }
+
+        // === 4. SHOP LISTING ===
+        function renderShop() {
+            const container = document.getElementById('shop-container');
+            const search = document.getElementById('live-search').value.toLowerCase();
+            const brandFilter = document.getElementById('filter-brand').value;
+            const ramFilter = document.getElementById('filter-ram').value;
+
+            const filtered = products.filter(p => {
+                const matchSearch = p.model.toLowerCase().includes(search) || p.brand.toLowerCase().includes(search);
+                const matchBrand = brandFilter === 'All' || p.brand === brandFilter;
+                const matchRam = ramFilter === 'All' || p.ram === ramFilter;
+                return matchSearch && matchBrand && matchRam;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p>No phones found matching your criteria.</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => `
+                <div class="product-card glass-panel">
+                    <div class="product-placeholder">${p.brand}</div>
+                    <h3 style="margin-bottom:5px;">${p.model}</h3>
+                    <p style="font-size:0.85rem; color:#666; margin-bottom:10px;">${p.ram} | ${p.storage} | ${p.battery}</p>
+                    <div class="new-price" style="margin-bottom:15px;">${formatPrice(p.price)}</div>
+                    <div class="card-actions">
+                        <button class="btn" onclick="viewDetail(${p.id})">Details</button>
+                        <button class="btn btn-wa" onclick="openWA('Hi PhoneHub Ghana, I’m interested in the ${p.model}. Is it available?')">WhatsApp</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // === 5. PRODUCT DETAIL ===
+        let currentProduct = null;
+        function viewDetail(id) {
+            currentProduct = products.find(p => p.id === id);
+            if (!currentProduct) return;
+
+            document.getElementById('detail-img').innerText = currentProduct.model;
+            document.getElementById('detail-title').innerText = currentProduct.model;
+            document.getElementById('detail-price').innerText = formatPrice(currentProduct.price);
+            document.getElementById('spec-brand').innerText = currentProduct.brand;
+            document.getElementById('spec-ram').innerText = currentProduct.ram;
+            document.getElementById('spec-storage').innerText = currentProduct.storage;
+            document.getElementById('spec-battery').innerText = currentProduct.battery;
+            document.getElementById('spec-camera').innerText = currentProduct.camera;
+
+            document.getElementById('btn-add-cart').onclick = () => addToCart(currentProduct.id);
+            document.getElementById('btn-buy-wa').onclick = () => openWA(`I want to buy the ${currentProduct.model} for ${formatPrice(currentProduct.price)}`);
+
+            nav('detail');
+        }
+
+        // === 6. CART & CHECKOUT ===
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const existing = cart.find(item => item.id === id);
+            if (existing) { existing.qty += 1; } 
+            else { cart.push({...product, qty: 1}); }
+            
+            saveCart();
+            alert(`${product.model} added to cart!`);
+        }
+
+        function updateCartCount() {
+            document.getElementById('cart-count').innerText = cart.reduce((sum, item) => sum + item.qty, 0);
+        }
+
+        function saveCart() {
+            localStorage.setItem('phonehub_cart', JSON.stringify(cart));
+            updateCartCount();
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            let total = 0;
+
+            if (cart.length === 0) {
+                container.innerHTML = '<p>Your cart is empty.</p>';
+                document.getElementById('cart-total-price').innerText = 'GHS 0';
+                return;
+            }
+
+            container.innerHTML = cart.map((item, index) => {
+                total += item.price * item.qty;
+                return `
+                <div class="cart-item glass-panel">
+                    <div>
+                        <strong>${item.model}</strong><br>
+                        <span style="color:var(--primary)">${formatPrice(item.price)}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <span>Qty: ${item.qty}</span>
+                        <button class="btn" style="padding: 5px 10px; background: var(--danger);" onclick="removeFromCart(${index})">X</button>
+                    </div>
+                </div>`;
+            }).join('');
+            
+            document.getElementById('cart-total-price').innerText = formatPrice(total);
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            saveCart();
+        }
+
+        function submitOrder() {
+            if (cart.length === 0) return alert('Cart is empty!');
+            const name = document.getElementById('chk-name').value;
+            const phone = document.getElementById('chk-phone').value;
+            const addr = document.getElementById('chk-address').value;
+
+            if (!name || !phone || !addr) return alert('Please fill all checkout fields');
+
+            let orderList = cart.map(item => `- ${item.qty}x ${item.model} (${formatPrice(item.price)})`).join('\n');
+            let total = document.getElementById('cart-total-price').innerText;
+
+            let msg = `*New Order:*\n\n${orderList}\n\n*Total:* ${total}\n*Customer:* ${name}\n*Phone:* ${phone}\n*Address:* ${addr}`;
+            
+            openWA(msg);
+            cart = [];
+            saveCart();
+            nav('home');
+        }
+
+        // === 8. AI ASSISTANT ===
+        const aiReplies = {
+            'brand': 'Click on a brand on the home page to explore phones!',
+            'warranty': 'Yes, we offer a 12-month standard warranty on all devices.',
+            'contact': 'Use the WhatsApp button on any product for a fast response.',
+            'default': 'I am still learning! For complex questions, please click the WhatsApp button to chat with a human agent.'
+        };
+
+        function sendAI() {
+            const input = document.getElementById('ai-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const box = document.getElementById('chat-box');
+            box.innerHTML += `<div class="msg user">${text}</div>`;
+            input.value = '';
+            box.scrollTop = box.scrollHeight;
+
+            // Simulate typing
+            setTimeout(() => {
+                let reply = aiReplies['default'];
+                const lowerText = text.toLowerCase();
+                if (lowerText.includes('brand') || lowerText.includes('phones')) reply = aiReplies['brand'];
+                if (lowerText.includes('warranty')) reply = aiReplies['warranty'];
+                if (lowerText.includes('contact') || lowerText.includes('talk')) reply = aiReplies['contact'];
+
+                box.innerHTML += `<div class="msg bot">${reply}</div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 800);
+        }
+
+        // === 9. ADMIN DASHBOARD ===
+        function checkAdmin() {
+            const pwd = document.getElementById('admin-pwd').value;
+            if (pwd === '1234') {
+                document.getElementById('admin-login-area').style.display = 'none';
+                document.getElementById('admin-dash-area').style.display = 'block';
+            } else {
+                alert('Incorrect Password');
+            }
+        }
+
+        function renderAdminProducts() {
+            const tbody = document.getElementById('admin-product-list');
+            tbody.innerHTML = products.map((p, i) => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.brand}</td>
+                    <td>${p.model}</td>
+                    <td>${p.price}</td>
+                    <td><button class="btn" style="padding: 5px 10px; background: var(--danger);" onclick="deleteAdminProduct(${i})">Del</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addAdminProduct() {
+            const brand = document.getElementById('add-brand').value;
+            const model = document.getElementById('add-model').value;
+            const price = parseInt(document.getElementById('add-price').value);
+
+            if (!brand || !model || !price) return alert('Fill all product fields');
+
+            const newId = products.length ? products[products.length-1].id + 1 : 1;
+            products.push({
+                id: newId, brand, model, price, oldPrice: 0, 
+                ram: '8GB', storage: '128GB', battery: '5000mAh', camera: '50MP', deal: false
+            });
+
+            localStorage.setItem('phonehub_products', JSON.stringify(products));
+            renderAdminProducts();
+            renderShop();
+            renderDeals();
+            alert('Product Added!');
+        }
+
+        function deleteAdminProduct(index) {
+            if(confirm('Delete this product?')) {
+                products.splice(index, 1);
+                localStorage.setItem('phonehub_products', JSON.stringify(products));
+                renderAdminProducts();
+                renderShop();
+                renderDeals();
+            }
+        }
+    </script>
+</body>
+</html>
